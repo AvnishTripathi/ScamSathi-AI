@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ScamSathi AI Shield",
+  "version": "1.0.0",
+  "description": "Check suspicious messages and URLs instantly using ScamSathi AI.",
+  "permissions": ["activeTab", "contextMenus"],
+  "host_permissions": ["http://127.0.0.1:5000/*", "http://localhost:5000/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ScamSathi AI Shield"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

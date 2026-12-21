@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Browser Extension – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="eyebrow">CHROME &amp; EDGE EXTENSION (MANIFEST V3)</div>
+<h1 class="h2 mb-2">🧩 ScamSathi AI Browser Extension</h1>
+<p class="text-secondary mb-4">Check suspicious text or links on any webpage with a right-click or popup—powered by ScamSathi AI's live <code>/api/analyze</code> and <code>/api/check-url</code> endpoints.</p>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <h2 class="h5 mb-3">How to install locally in 30 seconds</h2>
+      <ol class="steps mb-0">
+        <li><b>1. Open Extensions</b><span>In Chrome or Edge, go to <code>chrome://extensions</code> (or <code>edge://extensions</code>) and enable <b>Developer mode</b>.</span></li>
+        <li><b>2. Load Unpacked</b><span>Click <b>Load unpacked</b> and select the <code>browser_extension/</code> folder inside your ScamSathi AI project.</span></li>
+        <li><b>3. Use Anywhere</b><span>Click the ScamSathi icon to scan the current tab URL or pasted text, or right-click any highlighted text/link on a webpage.</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <h2 class="h5 mb-3">Extension API Endpoints</h2>
+      <div class="notice mb-3">
+        <b>POST <code>/api/analyze</code></b><br>
+        <span class="small">JSON body: <code>{"message": "...", "language": "English"}</code></span>
+      </div>
+      <div class="notice mb-0">
+        <b>POST <code>/api/check-url</code></b><br>
+        <span class="small">JSON body: <code>{"url": "https://...", "language": "English"}</code></span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

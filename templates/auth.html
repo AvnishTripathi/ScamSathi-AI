@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}{{ 'Create Account' if mode == 'register' else 'Sign In' }} – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="panel p-4">
+      <div class="eyebrow mb-1">{{ 'GET STARTED' if mode == 'register' else 'WELCOME BACK' }}</div>
+      <h1 class="h3 mb-3">{{ 'Create your ScamSathi account' if mode == 'register' else 'Sign in to ScamSathi AI' }}</h1>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if mode == 'register' %}
+        <div class="mb-3">
+          <label class="form-label" for="name">Full name</label>
+          <input class="form-control" id="name" name="name" type="text" required placeholder="e.g. Aarav Sharma">
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control" id="email" name="email" type="email" required placeholder="you@example.com">
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" id="password" name="password" type="password" minlength="8" required placeholder="At least 8 characters">
+        </div>
+        <button class="btn btn-primary w-100 btn-lg" type="submit">{{ 'Create Account' if mode == 'register' else 'Sign In' }}</button>
+      </form>
+      <div class="text-center small text-secondary mt-3">
+        {% if mode == 'register' %}
+        Already have an account? <a href="/login" class="link-info">Sign in</a>
+        {% else %}
+        New to ScamSathi AI? <a href="/register" class="link-info">Create an account</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

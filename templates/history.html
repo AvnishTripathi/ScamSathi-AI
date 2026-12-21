@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% block title %}History & Analytics – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+  <div>
+    <div class="eyebrow">ANALYTICS &amp; ACTIVITY</div>
+    <h1 class="h2 mb-0">Analysis history &amp; risk insights</h1>
+  </div>
+  <span class="pill">{{ status.dynamodb.table if status and status.dynamodb.enabled else "Local session cache" }}</span>
+</div>
+
+{% if analytics and analytics.total > 0 %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="mini-card">
+      <div class="eyebrow">TOTAL ANALYZED</div>
+      <div class="display-6 fw-bold mt-1">{{ analytics.total }}</div>
+      <div class="small text-secondary">Messages screened</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="mini-card">
+      <div class="eyebrow">HIGH RISK</div>
+      <div class="display-6 fw-bold mt-1 text-danger-soft">{{ analytics.high }}</div>
+      <div class="progress mt-2"><div class="progress-bar high" style="width:{{ analytics.high_pct }}%"></div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="mini-card">
+      <div class="eyebrow">MEDIUM RISK</div>
+      <div class="display-6 fw-bold mt-1 text-warn-soft">{{ analytics.medium }}</div>
+      <div class="progress mt-2"><div class="progress-bar medium" style="width:{{ analytics.medium_pct }}%"></div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="mini-card">
+      <div class="eyebrow">LOW RISK</div>
+      <div class="display-6 fw-bold mt-1 text-safe-soft">{{ analytics.low }}</div>
+      <div class="progress mt-2"><div class="progress-bar low" style="width:{{ analytics.low_pct }}%"></div></div>
+    </div>
+  </div>
+</div>
+
+{% if analytics.top_categories %}
+<div class="panel p-3 mb-4 d-flex flex-wrap align-items-center gap-2">
+  <span class="small text-secondary me-2">Top detected patterns:</span>
+  {% for cat, count in analytics.top_categories %}
+  <span class="pill">{{ cat }} ({{ count }})</span>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+
+<div class="panel p-3">
+  {% if history %}
+    {% for item in history %}
+    <div class="history-row">
+      <span class="risk-dot {{ item.risk_level|lower }}"></span>
+      <div class="flex-grow-1">
+        <b>{{ item.risk_level }} risk · {{ item.category }}</b>
+        <span class="small text-secondary ms-2">[{{ item.language }}]</span>
+        <div class="small text-secondary">{{ item.message_preview }}</div>
+        <div class="small text-secondary">{{ item.created_at }}</div>
+      </div>
+      {% if item.analysis_id %}
+      <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-light" href="/report/{{ item.analysis_id }}.pdf">PDF</a>
+        <a class="btn btn-sm btn-outline-light" href="/report/{{ item.analysis_id }}.json">JSON</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div class="display-6">🗂️</div>
+      <h2 class="h5 mt-3">No saved analyses yet</h2>
+      <p class="text-secondary">Analyze a message to see live risk analytics and history here (stored in Amazon DynamoDB when configured).</p>
+      <a href="/" class="btn btn-primary">Analyze a message</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

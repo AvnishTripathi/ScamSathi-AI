@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  ScamSathi AI - AWS Winter League 2026 Infrastructure.
+  Provisions an on-demand DynamoDB table, a private encrypted S3 bucket for JSON reports,
+  and a least-privilege IAM managed policy for Amazon Bedrock, DynamoDB, and S3.
+
+Parameters:
+  TableName:
+    Type: String
+    Default: ScamSathiAnalyses
+    Description: Name of the DynamoDB table storing analysis summaries.
+  UsersTableName:
+    Type: String
+    Default: ScamSathiUsers
+    Description: Name of the DynamoDB table storing user accounts and family contacts.
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: Amazon Bedrock foundation model ID used for scam analysis.
+
+Resources:
+  AnalysesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: analysis_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: analysis_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref UsersTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: email
+          AttributeType: S
+      KeySchema:
+        - AttributeName: email
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "scamsathi-reports-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  ScamSathiAppPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: ScamSathiAppLeastPrivilegePolicy
+      Description: Least-privilege permissions for ScamSathi AI (Bedrock, DynamoDB, S3).
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: BedrockInvokeModel
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+            Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockModelId}"
+          - Sid: TextractDocumentOCR
+            Effect: Allow
+            Action:
+              - textract:DetectDocumentText
+            Resource: "*"
+          - Sid: DynamoDBHistoryAccess
+            Effect: Allow
+            Action:
+              - dynamodb:PutItem
+              - dynamodb:Scan
+              - dynamodb:GetItem
+            Resource:
+              - !GetAtt AnalysesTable.Arn
+              - !GetAtt UsersTable.Arn
+          - Sid: S3ReportStorage
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+            Resource: !Sub "${ReportsBucket.Arn}/reports/*"
+          - Sid: CloudWatchCustomMetrics
+            Effect: Allow
+            Action:
+              - cloudwatch:PutMetricData
+            Resource: "*"
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: ScamSathiAI
+
+Outputs:
+  DynamoDBTableName:
+    Description: DynamoDB table name for DYNAMODB_TABLE
+    Value: !Ref AnalysesTable
+  DynamoDBUsersTableName:
+    Description: DynamoDB users table name for DYNAMODB_USERS_TABLE
+    Value: !Ref UsersTable
+  S3BucketName:
+    Description: S3 bucket name for S3_BUCKET
+    Value: !Ref ReportsBucket
+  AppManagedPolicyArn:
+    Description: Attach this managed policy to your Elastic Beanstalk EC2 instance profile or app role
+    Value: !Ref ScamSathiAppPolicy

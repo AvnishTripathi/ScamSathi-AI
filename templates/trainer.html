@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% block title %}Cyber Awareness Trainer – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="eyebrow">INTERACTIVE SIMULATOR</div>
+<h1 class="h2 mb-2">🎓 Cyber Awareness Trainer</h1>
+<p class="text-secondary mb-4">Practice spotting real-world scams before they happen. Decide whether each scenario is <b>Safe</b> or a <b>Scam</b>.</p>
+
+<div class="panel p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="pill" id="trainer-progress">Scenario 1 of 5</span>
+    <span class="pill">Score: <b id="trainer-score">0</b> / 5</span>
+  </div>
+  <div class="notice mb-3" id="trainer-channel">Channel: SMS</div>
+  <p class="fs-5 mb-4" id="trainer-text"></p>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <button class="btn btn-primary" id="btn-scam" type="button">🚨 It's a Scam</button>
+    <button class="btn btn-outline-light" id="btn-safe" type="button">✅ Looks Safe</button>
+    <button class="btn btn-outline-light ms-auto d-none" id="btn-next" type="button">Next Scenario →</button>
+  </div>
+  <div id="trainer-feedback" class="alert d-none mb-0"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const scenarios = [
+    { channel: "Phone / Video Call", text: "Caller claims to be a CBI officer saying your Aadhaar is linked to a narcotics parcel and you are under 'Digital Arrest' unless you stay on video call and transfer a verification deposit.", answer: "scam", why: "Law enforcement in India NEVER conducts 'Digital Arrests' over video calls or demands security deposits." },
+    { channel: "UPI / Marketplace", text: "A buyer on OLX sends a QR code and says: 'Scan this QR and enter your UPI PIN to receive ₹5,000 advance payment.'", answer: "scam", why: "You NEVER enter your UPI PIN or scan a QR code to receive money—doing so debits your account." },
+    { channel: "Official Bank App / SMS", text: "Dear Customer, INR 1,250.00 debited from A/C XX4821 on 16-Dec-26. If not done by you, call our official toll-free helpline printed on the back of your card.", answer: "safe", why: "It contains no phishing link, no urgency to pay, and directs you to the official number on your card." },
+    { channel: "WhatsApp Job Offer", text: "Congrats! Selected for Amazon work-from-home part-time job (₹4,000/day). Contact Telegram HR and pay ₹999 kit fee via UPI.", answer: "scam", why: "Legitimate companies do not hire via Telegram HR or charge upfront kit/registration fees." },
+    { channel: "SMS Alert", text: "URGENT: Your SBI KYC is expired! Account will be blocked in 2 hours. Update now at http://sbi-kyc-update.xyz/login", answer: "scam", why: "Uses a 2-hour threat and a fake .xyz lookalike domain instead of sbi.co.in." }
+  ];
+  let idx = 0, score = 0, answered = false;
+  const elProg = document.getElementById("trainer-progress");
+  const elScore = document.getElementById("trainer-score");
+  const elChan = document.getElementById("trainer-channel");
+  const elText = document.getElementById("trainer-text");
+  const elFb = document.getElementById("trainer-feedback");
+  const btnNext = document.getElementById("btn-next");
+
+  function render() {
+    answered = false;
+    elFb.className = "alert d-none mb-0";
+    btnNext.classList.add("d-none");
+    if (idx >= scenarios.length) {
+      elProg.textContent = "Completed!";
+      elChan.textContent = "Training Summary";
+      elText.textContent = `You scored ${score} out of ${scenarios.length}. ${score >= 4 ? "Great job! You have strong scam awareness." : "Review the Emergency & UPI Safety guides to sharpen your instincts."}`;
+      document.getElementById("btn-scam").classList.add("d-none");
+      document.getElementById("btn-safe").classList.add("d-none");
+      return;
+    }
+    const s = scenarios[idx];
+    elProg.textContent = `Scenario ${idx + 1} of ${scenarios.length}`;
+    elChan.textContent = `Channel: ${s.channel}`;
+    elText.textContent = s.text;
+  }
+
+  function check(choice) {
+    if (answered || idx >= scenarios.length) return;
+    answered = true;
+    const s = scenarios[idx];
+    const ok = choice === s.answer;
+    if (ok) score += 1;
+    elScore.textContent = String(score);
+    elFb.className = `alert ${ok ? "alert-success" : "alert-warning"} mb-0`;
+    elFb.textContent = `${ok ? "Correct!" : "Watch out!"} ${s.why}`;
+    btnNext.classList.remove("d-none");
+  }
+
+  document.getElementById("btn-scam").addEventListener("click", () => check("scam"));
+  document.getElementById("btn-safe").addEventListener("click", () => check("safe"));
+  btnNext.addEventListener("click", () => { idx += 1; render(); });
+  render();
+});
+</script>
+{% endblock %}

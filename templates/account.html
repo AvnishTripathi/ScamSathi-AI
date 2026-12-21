@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% block title %}My Account &amp; Family Protection – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+  <div>
+    <div class="eyebrow">USER ACCOUNT</div>
+    <h1 class="h2 mb-1">{{ user.name }}</h1>
+    <div class="small text-secondary">{{ user.email }}</div>
+  </div>
+  <a href="/logout" class="btn btn-outline-light btn-sm">Sign out</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <div class="eyebrow mb-1">FAMILY PROTECTION ALERTS</div>
+      <h2 class="h5 mb-2">Trusted family contacts</h2>
+      <p class="small text-secondary">Add parents, elders, or family members so you can warn them in one click when ScamSathi detects a High or Medium risk scam.</p>
+
+      <form method="post" class="row g-2 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add_contact">
+        <div class="col-sm-4"><input class="form-control form-control-sm" name="contact_name" placeholder="Name (e.g. Mom)" required></div>
+        <div class="col-sm-3"><input class="form-control form-control-sm" name="relation" placeholder="Relation" value="Parent"></div>
+        <div class="col-sm-5"><input class="form-control form-control-sm" name="contact_channel" placeholder="Phone or Email" required></div>
+        <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">+ Add Family Contact</button></div>
+      </form>
+
+      {% if user.family_contacts %}
+      <div class="d-flex flex-column gap-2">
+        {% for c in user.family_contacts %}
+        <div class="mini-card d-flex justify-content-between align-items-center py-2 px-3">
+          <div>
+            <b>{{ c.name }}</b> <span class="small text-secondary">({{ c.relation }})</span>
+            <div class="small text-secondary">{{ c.channel }}</div>
+          </div>
+          <form method="post" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="remove_contact">
+            <input type="hidden" name="contact_id" value="{{ c.id }}">
+            <button class="btn btn-sm btn-outline-light" type="submit">Remove</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="notice">No family contacts added yet.</div>
+      {% endif %}
+
+      <div class="small text-secondary mt-3">
+        <span class="status-dot {{ 'on' if status.sns.enabled else 'local' }}"></span>
+        <b>AWS SNS:</b> {{ status.sns.topic }}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <div class="eyebrow">YOUR RECENT ACTIVITY</div>
+          <h2 class="h5 mb-0">Personal analysis history</h2>
+        </div>
+        <a href="/history" class="link-info small">View all →</a>
+      </div>
+      {% if history %}
+        {% for item in history[:5] %}
+        <div class="history-row">
+          <span class="risk-dot {{ item.risk_level|lower }}"></span>
+          <div class="flex-grow-1">
+            <b>{{ item.risk_level }} risk · {{ item.category }}</b>
+            <div class="small text-secondary">{{ item.message_preview }}</div>
+          </div>
+          <a class="btn btn-sm btn-outline-light" href="/report/{{ item.analysis_id }}.json">JSON</a>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="notice">No analyses saved under your account yet. <a href="/" class="link-info">Analyze a message</a>.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}{% block title %}Analysis Result – ScamSathi AI{% endblock %}
+{% block content %}
+<a href="/" class="back-link">← New analysis</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-4"><div><div class="eyebrow">ANALYSIS REPORT · {{ result.doc_type or "Message / SMS" }}</div><h1 class="h2 mb-1">Your assessment</h1><div class="text-secondary small">ID: {{ result.analysis_id }}{% if result.source_filename %} · File: <code>{{ result.source_filename }}</code>{% endif %}{% if result.s3_report_key %} · S3: <code>{{ result.s3_report_key }}</code>{% endif %}</div></div><span class="pill">{{ result.provider }}</span></div>
+{% if result.provider_note %}<div class="alert alert-warning">{{ result.provider_note }}</div>{% endif %}
+<div class="row g-4">
+ <div class="col-lg-4"><div class="panel p-4 text-center"><div class="small text-secondary mb-2">ESTIMATED RISK LEVEL</div><div class="risk-badge {{ result.risk_level|lower }}">{{ result.risk_level }}</div><div class="display-5 fw-bold mt-3">{{ result.risk_score }}<small class="fs-6 text-secondary">/100</small></div><div class="text-secondary small">Pattern-based risk score</div><div class="progress mt-3"><div class="progress-bar {{ result.risk_level|lower }}" style="width:{{ result.risk_score }}%"></div></div><div class="notice mt-4">This is an AI-assisted estimate, not proof of fraud or safety.</div></div></div>
+ <div class="col-lg-8"><div class="panel p-4 mb-4"><div class="eyebrow">SUMMARY</div><h2 class="h5 mt-2">{{ result.category }}</h2><p class="mb-0">{{ result.summary }}</p></div>
+ <div class="panel p-4 mb-4"><h2 class="h5">Why it was flagged</h2><ul class="reason-list">{% for reason in result.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+ <div class="panel p-4"><h2 class="h5">Safer next steps</h2><ul class="action-list">{% for action in result.safe_actions %}<li>{{ action }}</li>{% endfor %}</ul><p class="small text-secondary mb-0 mt-3">{{ result.explanation }}</p></div></div>
+</div>
+{% if result.indicators and (result.indicators.urls or result.indicators.emails or result.indicators.upi_ids or result.indicators.phones) %}
+<div class="panel p-4 mt-4">
+  <div class="eyebrow mb-2">EXTRACTED REAL-WORLD INDICATORS</div>
+  <div class="row g-3 small">
+    {% if result.indicators.urls %}
+    <div class="col-md-6">
+      <b>Links / URLs</b>
+      <ul class="mb-0 mt-1 ps-3">
+        {% for u in result.indicators.urls %}
+        <li><code>{{ u.url }}</code>{% if u.flags %} — <span class="text-warn-soft">{{ u.flags|join(", ") }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if result.indicators.emails %}
+    <div class="col-md-6">
+      <b>Email Addresses</b>
+      <ul class="mb-0 mt-1 ps-3">
+        {% for e in result.indicators.emails %}
+        <li><code>{{ e }}</code>{% if e in result.indicators.free_emails %} <span class="text-warn-soft">(Free email domain)</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if result.indicators.upi_ids %}
+    <div class="col-md-6">
+      <b>UPI IDs Detected</b>
+      <ul class="mb-0 mt-1 ps-3">{% for u in result.indicators.upi_ids %}<li><code>{{ u }}</code></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if result.indicators.phones %}
+    <div class="col-md-6">
+      <b>Phone Numbers</b>
+      <ul class="mb-0 mt-1 ps-3">{% for p in result.indicators.phones %}<li><code>{{ p }}</code></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+<div class="panel p-4 mt-4"><div class="eyebrow">CONTENT REVIEWED</div><p class="mb-0 message-review">{{ result.message }}</p></div>
+
+{% set share_msg = '⚠️ ScamSathi AI Trusted Alert (' ~ result.risk_level ~ ' Risk · ' ~ result.category ~ '): ' ~ result.summary ~ ' Never share OTPs, click unknown links, or pay upfront fees.' %}
+<div class="panel p-4 mt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div class="flex-grow-1">
+      <div class="eyebrow">TRUSTED FAMILY ALERTS</div>
+      <h2 class="h5 mt-1 mb-1">Share warning with a trusted contact</h2>
+      <p class="small text-secondary mb-3">Warn parents, elders, or family members so they do not fall for this {{ result.category }} pattern.</p>
+
+      <form action="/alert-family/{{ result.analysis_id }}" method="post" class="row g-2 align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if current_user and current_user.family_contacts %}
+        <div class="col-sm-6">
+          <select class="form-select form-select-sm" name="contact_id">
+            {% for c in current_user.family_contacts %}
+            <option value="{{ c.id }}">{{ c.name }} ({{ c.relation }} · {{ c.channel }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% else %}
+        <div class="col-sm-6">
+          <input class="form-control form-control-sm" name="custom_contact" type="text" placeholder="Trusted contact name, phone, or email">
+        </div>
+        {% endif %}
+        <div class="col-sm-auto">
+          <button type="submit" class="btn btn-sm btn-primary">🔔 Send Trusted Alert</button>
+        </div>
+      </form>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline-light" id="copy-family-alert" data-alert="{{ share_msg }}">📋 Copy Family Alert</button>
+      <a class="btn btn-sm btn-outline-light" target="_blank" rel="noopener" href="https://wa.me/?text={{ share_msg|urlencode }}">💬 Share on WhatsApp</a>
+      <a class="btn btn-sm btn-outline-light" href="mailto:?subject={{ ('ScamSathi AI Warning: ' ~ result.risk_level ~ ' Risk')|urlencode }}&amp;body={{ share_msg|urlencode }}">✉️ Email Alert</a>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4"><a class="btn btn-primary" href="/">Analyze another message</a><a class="btn btn-outline-light" href="/report/{{ result.analysis_id }}.pdf">📄 Download Evidence PDF</a><a class="btn btn-outline-light" href="/report/{{ result.analysis_id }}.json">Download JSON Report</a><a class="btn btn-outline-light" href="/emergency">🚨 Emergency Reporting Guide</a><a class="btn btn-outline-light" href="/history">View history</a></div>
+{% endblock %}

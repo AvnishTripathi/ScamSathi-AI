@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% block title %}AWS Architecture – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="eyebrow">AWS WINTER LEAGUE 2026</div>
+<h1 class="h2 mb-2">Cloud Architecture &amp; AWS Services</h1>
+<p class="text-secondary mb-4">ScamSathi AI combines explainable generative AI with serverless persistence, encrypted report archiving, and least-privilege IAM.</p>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-lg-3">
+    <div class="mini-card">
+      <div class="mini-icon">🧠</div>
+      <b>Amazon Bedrock</b>
+      <p>Converse API (<code>{{ status.bedrock.model_id }}</code>) analyzes untrusted messages with prompt-injection boundaries and returns structured JSON risk assessments in English or Hindi.</p>
+      <div class="small mt-3"><span class="status-dot {{ 'on' if status.bedrock.enabled else 'local' }}"></span> {{ status.bedrock.mode }}</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <div class="mini-card">
+      <div class="mini-icon">🗄️</div>
+      <b>Amazon DynamoDB</b>
+      <p>On-demand NoSQL table (<code>ScamSathiAnalyses</code>) persists analysis metadata, risk scores, categories, and timestamps for the live analytics dashboard.</p>
+      <div class="small mt-3"><span class="status-dot {{ 'on' if status.dynamodb.enabled else 'local' }}"></span> {{ status.dynamodb.table }}</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <div class="mini-card">
+      <div class="mini-icon">🪣</div>
+      <b>Amazon S3</b>
+      <p>Private bucket with Block Public Access &amp; AES-256 server-side encryption archives full JSON reports under <code>reports/&lt;analysis_id&gt;.json</code>.</p>
+      <div class="small mt-3"><span class="status-dot {{ 'on' if status.s3.enabled else 'local' }}"></span> {{ status.s3.bucket }}</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <div class="mini-card">
+      <div class="mini-icon">🚀</div>
+      <b>Elastic Beanstalk &amp; IAM</b>
+      <p>Gunicorn + Flask deployment via <code>Procfile</code> using an EC2 instance profile with least-privilege permissions and CloudFormation IaC.</p>
+      <div class="small mt-3"><span class="status-dot on"></span> Region: {{ status.bedrock.region }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel p-4">
+  <div class="eyebrow mb-2">REQUEST FLOW</div>
+  <h2 class="h5 mb-3">How a message is processed securely</h2>
+  <ol class="steps mb-0">
+    <li><b>1. Input Validation &amp; Untrusted Isolation</b><span>Flask validates length (8–5,000 chars) and wraps the text inside <code>&lt;untrusted_message&gt;</code> tags so injected instructions are ignored.</span></li>
+    <li><b>2. AI Risk Inference (Amazon Bedrock / Fallback)</b><span>Bedrock Converse API evaluates urgency, payment pressure, credential theft, and suspicious URLs, returning validated JSON. If unavailable, local rule-based checks run automatically.</span></li>
+    <li><b>3. Encrypted Archiving (Amazon S3)</b><span>The full JSON assessment is uploaded to a private S3 bucket with <code>AES256</code> server-side encryption.</span></li>
+    <li><b>4. History &amp; Analytics (Amazon DynamoDB)</b><span>Summary metadata is stored in DynamoDB to power the real-time History &amp; Risk Analytics dashboard.</span></li>
+  </ol>
+</div>
+
+{% if metrics %}
+<div class="panel p-4 mt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+      <div class="eyebrow">SYSTEM HEALTH MONITORING</div>
+      <h2 class="h5 mb-0">Live Telemetry &amp; Amazon CloudWatch</h2>
+    </div>
+    <span class="pill"><span class="status-dot {{ 'on' if metrics.cloudwatch_enabled else 'local' }}"></span>CloudWatch: {{ metrics.cloudwatch_namespace if metrics.cloudwatch_enabled else 'Local Telemetry (set ENABLE_CLOUDWATCH=true)' }}</span>
+  </div>
+  <div class="row g-3">
+    <div class="col-6 col-md-3"><div class="mini-card"><div class="eyebrow">TOTAL REQUESTS</div><div class="h3 fw-bold mt-1">{{ metrics.total_requests }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="mini-card"><div class="eyebrow">AVG RESPONSE</div><div class="h3 fw-bold mt-1">{{ metrics.avg_response_ms }}<small class="fs-6 text-secondary"> ms</small></div></div></div>
+    <div class="col-6 col-md-3"><div class="mini-card"><div class="eyebrow">BEDROCK FAILURES</div><div class="h3 fw-bold mt-1 text-warn-soft">{{ metrics.bedrock_failures }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="mini-card"><div class="eyebrow">APP ERRORS</div><div class="h3 fw-bold mt-1 text-danger-soft">{{ metrics.app_errors }}</div></div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

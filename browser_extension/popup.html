@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ScamSathi AI Shield</title>
+  <style>
+    body{width:340px;margin:0;padding:14px;font-family:system-ui,sans-serif;background:#071426;color:#eef5fc}
+    h1{font-size:15px;margin:0 0 8px}textarea{width:100%;box-sizing:border-box;min-height:80px;background:#0c1d31;color:#fff;border:1px solid #2b4662;border-radius:8px;padding:8px}
+    .row{display:flex;gap:8px;margin-top:8px}button{flex:1;padding:8px;border:0;border-radius:8px;font-weight:700;cursor:pointer;background:#13a8b9;color:#fff}
+    button.sec{background:#122a43;border:1px solid #31506e}#out{margin-top:10px;font-size:12px;line-height:1.45;background:#10243b;padding:10px;border-radius:8px;display:none}
+  </style>
+</head>
+<body>
+  <h1>🛡️ ScamSathi AI Shield</h1>
+  <textarea id="msg" placeholder="Paste suspicious message or check current tab URL..."></textarea>
+  <div class="row">
+    <button id="check-text" type="button">Check Text</button>
+    <button id="check-tab" class="sec" type="button">Check Tab URL</button>
+  </div>
+  <div id="out"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

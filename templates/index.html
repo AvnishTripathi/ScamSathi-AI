@@ -1,0 +1,121 @@
+{% extends "base.html" %}{% block title %}ScamSathi AI – Message Analyzer{% endblock %}
+{% block content %}
+<section class="hero mb-4">
+  <div class="eyebrow">AI-POWERED DIGITAL SAFETY ASSISTANT</div>
+  <h1>Think before you <span>trust.</span></h1>
+  <p class="lead text-secondary">Check suspicious messages, job offers, emails and payment requests for common scam warning signs.</p>
+  <div class="d-flex flex-wrap gap-2 mt-3"><span class="pill">✦ Explainable AI</span><span class="pill">✦ English + Hindi + Telugu</span><span class="pill">✦ Privacy-conscious</span></div>
+</section>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="btn-group mode-tabs" role="group" aria-label="Analysis mode">
+          <button type="button" class="btn btn-sm mode-tab active" data-tab="text-tab">💬 Message / Job</button>
+          <button type="button" class="btn btn-sm mode-tab" data-tab="doc-tab">🖼️ Screenshot / PDF</button>
+          <button type="button" class="btn btn-sm mode-tab" data-tab="url-tab">🔗 URL Checker</button>
+          <button type="button" class="btn btn-sm mode-tab" data-tab="voice-tab">🎤 Voice Scam</button>
+        </div>
+        <span class="small text-secondary">Text · Screenshots · PDFs · URLs</span>
+      </div>
+
+      <div id="text-tab">
+      <form action="/analyze" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <div class="small text-secondary mb-2">Try a sample message:</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-sample" data-sample="Congratulations! You are selected for a work-from-home job earning ₹35,000/month. Pay ₹999 registration fee via UPI immediately to receive your joining letter: http://bit.ly/job-offer-999">Fake Job Offer</button>
+            <button type="button" class="btn btn-sm btn-sample" data-sample="URGENT: Your bank account will be blocked within 24 hours. Verify your account and share your OTP now at http://tinyurl.com/kyc-update-8812">KYC / OTP Phishing</button>
+            <button type="button" class="btn btn-sm btn-sample" data-sample="You won ₹5,00,000 in the Winter Mega Lottery! Act now and send a ₹1,500 processing fee to claim your prize before last chance.">Lottery Prize Scam</button>
+            <button type="button" class="btn btn-sm btn-sample" data-sample="Your package #AWL2026 is scheduled for delivery tomorrow between 10 AM and 2 PM. Track status in your official order history.">Safe Delivery Update</button>
+          </div>
+        </div>
+        <label class="form-label" for="message">Paste the suspicious message</label>
+        <textarea class="form-control message-box" id="message" name="message" maxlength="5000" required placeholder="Example: Congratulations! You are selected for a work-from-home job. Pay ₹999 registration fee to receive your joining letter..."></textarea>
+        <div class="d-flex justify-content-between small text-secondary mt-2"><span>Do not paste OTPs, passwords or bank details.</span><span id="counter">0 / 5000</span></div>
+        <div class="row align-items-end mt-3 g-3">
+          <div class="col-sm-4"><label class="form-label" for="doc_type_text">Content type</label><select class="form-select" id="doc_type_text" name="doc_type"><option>Message / SMS</option><option>Job Offer Letter</option><option>Certificate / Credential</option><option>Bank / KYC Notice</option><option>Invoice / Payment Request</option></select></div>
+          <div class="col-sm-4"><label class="form-label" for="language">Explanation language</label><select class="form-select" id="language" name="language"><option>English</option><option>Hindi</option><option>Telugu</option></select></div>
+          <div class="col-sm-4 text-sm-end"><button class="btn btn-primary btn-lg w-100" type="submit">Analyze <span>→</span></button></div>
+        </div>
+      </form>
+      </div>
+
+      <div id="doc-tab" class="d-none">
+      <form action="/scan-document" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="document">Upload a PDF, Certificate, Offer Letter, Invoice, or Screenshot</label>
+        <div class="upload-zone mb-3">
+          <input class="form-control" type="file" id="document" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.eml" required>
+          <div class="small text-secondary mt-2">Supports text-based PDFs locally, and scanned PDFs / images (PNG, JPG, WEBP) via Amazon Bedrock Multimodal or Amazon Textract.</div>
+        </div>
+        <div class="row align-items-end g-3">
+          <div class="col-sm-4"><label class="form-label" for="doc_type_file">Document type</label><select class="form-select" id="doc_type_file" name="doc_type"><option>Certificate / Credential</option><option>Job Offer Letter</option><option>Bank / KYC Notice</option><option>Invoice / Payment Request</option><option>Message / SMS</option></select></div>
+          <div class="col-sm-4"><label class="form-label" for="doc_language">Explanation language</label><select class="form-select" id="doc_language" name="language"><option>English</option><option>Hindi</option><option>Telugu</option></select></div>
+          <div class="col-sm-4 text-sm-end"><button class="btn btn-primary btn-lg w-100" type="submit">Scan Document <span>→</span></button></div>
+        </div>
+      </form>
+      </div>
+
+      <div id="url-tab" class="d-none">
+      <form action="/check-url" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <div class="small text-secondary mb-2">Try a sample URL:</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-sample" data-url-sample="http://sbi-kyc-update.xyz/verify-account">Fake Bank KYC Link</button>
+            <button type="button" class="btn btn-sm btn-sample" data-url-sample="http://bit.ly/free-job-offer-999">Shortened Job Link</button>
+            <button type="button" class="btn btn-sm btn-sample" data-url-sample="https://amazon.in">Official Amazon Link</button>
+          </div>
+        </div>
+        <label class="form-label" for="url_input">Paste a suspicious URL or link</label>
+        <input class="form-control mb-3" id="url_input" name="url" type="text" maxlength="2000" required placeholder="https://example.com/verify">
+        <div class="row align-items-end g-3">
+          <div class="col-sm-5"><label class="form-label" for="url_language">Explanation language</label><select class="form-select" id="url_language" name="language"><option>English</option><option>Hindi</option><option>Telugu</option></select></div>
+          <div class="col-sm-7 text-sm-end"><button class="btn btn-primary btn-lg w-100" type="submit">Check URL Safety <span>→</span></button></div>
+        </div>
+      </form>
+      </div>
+
+      <div id="voice-tab" class="d-none">
+      <form action="/voice-scan" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="small text-secondary">Record live speech or paste a suspicious phone/video call transcript:</span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-sample" id="btn-voice-record">🎤 Start Live Dictation</button>
+            <button type="button" class="btn btn-sm btn-sample" data-voice-sample="This is CBI Officer speaking. Your Aadhaar is linked to a narcotics parcel. You are under digital arrest; stay on video call and transfer security deposit immediately.">Sample Digital Arrest Call</button>
+          </div>
+        </div>
+        <textarea class="form-control message-box mb-3" id="voice_transcript" name="transcript" maxlength="5000" required placeholder="Speak using the microphone button or paste what the caller said (e.g. Digital Arrest, CBI, customs parcel, bank KYC)..."></textarea>
+        <div class="row align-items-end g-3">
+          <div class="col-sm-5"><label class="form-label" for="voice_language">Explanation language</label><select class="form-select" id="voice_language" name="language"><option>English</option><option>Hindi</option><option>Telugu</option></select></div>
+          <div class="col-sm-7 text-sm-end"><button class="btn btn-primary btn-lg w-100" type="submit">Analyze Voice Call <span>→</span></button></div>
+        </div>
+      </form>
+      </div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-md-4"><div class="mini-card"><div class="mini-icon">🔎</div><b>Spot warning signs</b><p>Look for urgency, payment pressure and credential requests.</p></div></div>
+      <div class="col-md-4"><div class="mini-card"><div class="mini-icon">💼</div><b>Fake job offer detector</b><p>Flags upfront registration fees, Telegram HR, and free-email domains.</p></div></div>
+      <div class="col-md-4"><div class="mini-card"><div class="mini-icon">💸</div><b>UPI scam awareness</b><p>Golden rule: you NEVER enter a UPI PIN or scan a QR code to receive money.</p></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4"><div class="panel p-4 h-100"><div class="eyebrow mb-2">HOW IT WORKS</div><h3 class="h5">A safer way to pause and check</h3>
+    <ol class="steps"><li><b>Paste</b><span>Enter a message you want to check.</span></li><li><b>Analyze</b><span>ScamSathi checks common risk indicators.</span></li><li><b>Review</b><span>Read the risk assessment and suggested actions.</span></li></ol>
+    <div class="notice mt-4">ScamSathi does not verify the identity of a sender or guarantee that a message is safe.</div>
+    {% if status %}
+    <div class="mt-4 pt-3 border-top border-secondary-subtle">
+      <div class="eyebrow mb-2">AWS INTEGRATION STATUS</div>
+      <div class="small text-secondary d-flex flex-column gap-1">
+        <div><span class="status-dot {{ 'on' if status.bedrock.enabled else 'local' }}"></span> <b>AI:</b> {{ status.bedrock.mode }}</div>
+        <div><span class="status-dot {{ 'on' if status.dynamodb.enabled else 'local' }}"></span> <b>DB:</b> {{ status.dynamodb.table }}</div>
+        <div><span class="status-dot {{ 'on' if status.s3.enabled else 'local' }}"></span> <b>Reports:</b> {{ status.s3.bucket }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div></div>
+</div>
+{% if history %}<section class="mt-5"><div class="d-flex justify-content-between"><h2 class="h5">Recent analyses</h2><a href="/history" class="link-info">View history →</a></div><div class="panel mt-3 p-3">{% for item in history[:5] %}<div class="history-row"><span class="risk-dot {{ item.risk_level|lower }}"></span><div class="flex-grow-1"><b>{{ item.risk_level }} risk</b><div class="small text-secondary">{{ item.message_preview }}</div></div><span class="small text-secondary">{{ item.created_at[:10] }}</span></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

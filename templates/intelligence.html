@@ -1,0 +1,113 @@
+{% extends "base.html" %}{% block title %}Scam Intelligence Dashboard – ScamSathi AI{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+  <div>
+    <div class="eyebrow">ANONYMIZED THREAT TELEMETRY</div>
+    <h1 class="h2 mb-1">🧠 Scam Intelligence Dashboard</h1>
+    <p class="text-secondary mb-0">Live scam categories, frequently detected patterns, and trends aggregated from anonymized analysis data (zero PII).</p>
+  </div>
+  <a href="/api/intelligence" class="btn btn-sm btn-outline-light">Telemetry JSON</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="mini-card"><div class="eyebrow">ANONYMIZED ANALYSES</div><div class="display-6 fw-bold mt-1">{{ analytics.total }}</div><div class="small text-secondary">Messages, PDFs, URLs &amp; calls</div></div></div>
+  <div class="col-md-3"><div class="mini-card"><div class="eyebrow">HIGH RISK RATE</div><div class="display-6 fw-bold mt-1 text-danger-soft">{{ analytics.high_pct }}%</div><div class="small text-secondary">{{ analytics.high }} high-risk detections</div></div></div>
+  <div class="col-md-3"><div class="mini-card"><div class="eyebrow">AVG RISK SCORE</div><div class="display-6 fw-bold mt-1 text-warn-soft">{{ analytics.avg_score }}<small class="fs-6 text-secondary">/100</small></div><div class="small text-secondary">Across all screened inputs</div></div></div>
+  <div class="col-md-3"><div class="mini-card"><div class="eyebrow">AI ENGINE</div><div class="h6 fw-bold mt-2">{{ status.bedrock.mode }}</div><div class="small text-secondary">Region: {{ status.bedrock.region }}</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <div class="eyebrow mb-1">SCAM CATEGORIES</div>
+      <h2 class="h5 mb-3">Top detected categories</h2>
+      {% if analytics.top_category_bars %}
+        {% for cat in analytics.top_category_bars %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1"><span>{{ cat.name }}</span><b>{{ cat.count }} ({{ cat.pct }}%)</b></div>
+          <div class="progress"><div class="progress-bar medium" style="width:{{ cat.pct }}%"></div></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="notice">No anonymized category data yet. Analyze a message or simulate a pattern below to populate live trends.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel p-4 h-100">
+      <div class="eyebrow mb-1">FREQUENT PATTERNS</div>
+      <h2 class="h5 mb-3">Most common red-flag signals</h2>
+      {% if analytics.top_patterns %}
+        {% for pat in analytics.top_patterns %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1"><span>{{ pat.name }}</span><b>{{ pat.count }} ({{ pat.pct }}%)</b></div>
+          <div class="progress"><div class="progress-bar high" style="width:{{ pat.pct }}%"></div></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="notice">No red-flag patterns recorded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if analytics.total > 0 %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="panel p-4 h-100">
+      <div class="eyebrow mb-2">VECTORS &amp; LANGUAGES</div>
+      <h2 class="h5 mb-3">Channel &amp; language trends</h2>
+      <div class="small text-secondary mb-2">Input Channels</div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for k, v in analytics.doc_types.items() %}<span class="pill">{{ k }}: {{ v }}</span>{% endfor %}
+      </div>
+      <div class="small text-secondary mb-2">Languages Requested</div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for k, v in analytics.languages.items() %}<span class="pill">{{ k }}: {{ v }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="panel p-4 h-100">
+      <div class="eyebrow mb-2">ANONYMIZED THREAT STREAM</div>
+      <h2 class="h5 mb-3">Recent detections (PII stripped)</h2>
+      {% for row in analytics.anonymized_feed[:5] %}
+      <div class="history-row py-2">
+        <span class="risk-dot {{ row.risk_level|lower }}"></span>
+        <div class="flex-grow-1 small">
+          <b>{{ row.risk_level }} ({{ row.risk_score }}/100) · {{ row.category }}</b>
+          <span class="text-secondary ms-2">{{ row.doc_type }} · {{ row.language }}</span>
+        </div>
+        <span class="small text-secondary">{{ row.created_at }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="eyebrow mb-2">ACTIVE THREAT PROFILES</div>
+<h2 class="h4 mb-3">Known real-world scam fingerprints</h2>
+<div class="row g-4">
+  {% for p in profiles %}
+  <div class="col-md-6">
+    <div class="panel p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="pill">{{ p.vector }}</span>
+        <span class="risk-badge high py-1 px-3 fs-6">{{ p.severity }}</span>
+      </div>
+      <h3 class="h5 mt-1">{{ p.title }}</h3>
+      <ul class="reason-list small flex-grow-1">
+        {% for ind in p.indicators %}<li>{{ ind }}</li>{% endfor %}
+      </ul>
+      <form action="/analyze" method="post" class="mt-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="message" value="{{ p.sample }}">
+        <input type="hidden" name="language" value="English">
+        <button class="btn btn-sm btn-outline-light" type="submit">Simulate &amp; Analyze Pattern →</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
